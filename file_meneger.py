@@ -2,14 +2,6 @@ import os
 import shutil
 import sys
 
-def generate(directory='.', file=True):
-    with os.scandir(directory) as dir:
-        for entry in dir:
-            selected = entry.is_file() if file else entry.is_dir()
-        if selected:
-            yield entry.name()
-
-
 
 while True:
     print('1. Создать папку/файл: ')
@@ -42,10 +34,11 @@ while True:
     elif choose == '4':
         print(os.listdir())
 
-    elif choose in ('5', '6'):
-        file = choose == '6'
-        for name in generate(file=file):
-            print(name)
+    elif choose == '5':
+        print(os.path.isdir('.'))
+
+    elif choose == '6':
+        print([file for file in os.listdir() if os.path.isfile(file)])
 
     elif choose == '7':
         print(sys.platform)
@@ -74,27 +67,16 @@ while True:
 
 
             if choose_bank == '1':
-                try:
-                    deposit = int(input('Введите количество пополнения: '))
-                except ValueError:
-                    print('Введите число')
-                else:
-                    print(f'Вы ввели: {deposit}')
-                    score += deposit
-
+                deposit = int(input('Введите количество пополнения: '))
+                score += deposit
             elif choose_bank == '2':
-                try:
-                    pay = int(input('Введите сумму оплаты: '))
-                except ValueError:
-                    print('Введите число')
-                else:
-                    print(f'Сумма оплаты: {pay}')
-                    if pay <= score:
-                        by_things = input('Введите название покупки: ')
-                        print(f'{score - pay}')
-                        history =+ pay, by_things
-                    elif pay > score:
-                        print('На вашем счете недостаточно средств')
+                pay = int(input('Введите сумму оплаты: '))
+                if pay <= score:
+                    by_things = input('Введите название покупки: ')
+                    print(f'{score - pay}')
+                    history =+ pay, by_things
+                elif pay > score:
+                    print('На вашем счете недостаточно средств')
             elif choose_bank == '3':
                 print(history)
             elif choose_bank == '4':
