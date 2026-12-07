@@ -1,7 +1,26 @@
 import os
 import shutil
 import sys
+from storage import load_data, data_save
 
+
+def save_directory():
+    files = []                      # создаем список файлов
+    folders = []                    # созадем список папок
+
+    for name in os.listdir('.'):    # получаем содержимое текущей папки в переменную name
+        if os.path.isfile(name):    # если содержимое файл
+            files.append(name)      # кидаем в список файлов
+
+        elif os.path.isdir(name):   # если это папка
+            folders.append(name)    # складываем в список папок
+
+    files.sort()
+    folders.sort()
+
+    with open('listdir.txt', 'w', encoding='utf-8') as f:
+        f.write(f'files: {", ".join(files)}\n')            # записываем файлы в сторку
+        f.write(f'dirs: {", ".join(folders)}\n')            # записываем папки в строку
 
 while True:
     print('1. Создать папку/файл: ')
@@ -14,7 +33,8 @@ while True:
     print('8. Создатель программы: ')
     print('9. Играть в викторину: ')
     print('10. Мой банковский счет: ')
-    print('11. Выход: ')
+    print('11. Сохранить содержимое рабойчей директории в файл:')
+    print('12. Выход: ')
 
     choose = input('Выберите пункт: ')
 
@@ -54,8 +74,9 @@ while True:
 
     elif choose == '10':
         f = ''
-        score = 0
-        history = []
+        data = load_data()              # используем функцию загрузки данных
+        score = data['balance']         # берем данные из data
+        history = data['history']       # берем данные из data
         while f != '5':
 
             print('1. Пополнить счет: ')
@@ -69,12 +90,18 @@ while True:
             if choose_bank == '1':
                 deposit = int(input('Введите количество пополнения: '))
                 score += deposit
+                data_save(score, history)                       # сохроняем новые данные в файл json
             elif choose_bank == '2':
                 pay = int(input('Введите сумму оплаты: '))
                 if pay <= score:
+
                     by_things = input('Введите название покупки: ')
                     print(f'{score - pay}')
-                    history =+ pay, by_things
+                    score -= pay
+                    history.append({'item': by_things,          # сохроняем словарь данные в переменную
+                                   'price': pay})
+                    data_save(score, history)                   # записываем обновленные данные в json файл с помощью функции
+                    print(f'Покупка успешна! Остаток: {score}')
                 elif pay > score:
                     print('На вашем счете недостаточно средств')
             elif choose_bank == '3':
@@ -85,8 +112,11 @@ while True:
                 f += '5'
 
     elif choose == '11':
-        break
+        save_directory()
+        print(f'Содержимое сохранено!')
 
+    elif choose == '12':
+        break
 
 
 
