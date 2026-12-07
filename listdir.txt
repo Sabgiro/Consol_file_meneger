@@ -1,0 +1,2 @@
+files: file_meneger.py, listdir.txt, storage.py
+dirs: .git, .idea, __pycache__
