@@ -4,6 +4,14 @@ import sys
 from storage import load_data, data_save
 
 
+def generator(directory='.', want_file=True):
+    with os.scandir(directory) as dir:
+        for entry in dir:
+            selected = entry.is_file() if want_file else entry.is_dir()
+            if selected:
+                yield entry.name
+
+
 def save_directory():
     files = []                      # создаем список файлов
     folders = []                    # созадем список папок
@@ -21,6 +29,21 @@ def save_directory():
     with open('listdir.txt', 'w', encoding='utf-8') as f:
         f.write(f'files: {", ".join(files)}\n')            # записываем файлы в сторку
         f.write(f'dirs: {", ".join(folders)}\n')            # записываем папки в строку
+
+
+def decorate(func):
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except FileExistsError:
+            print('Такая папка уже существует')
+    return wrapper
+
+
+@decorate
+def create_folder(name_fold):
+    os.mkdir(name_fold)
+
 
 while True:
     print('1. Создать папку/файл: ')
@@ -40,25 +63,46 @@ while True:
 
     if choose == '1':
         file = input('Введите название папки: ')
-        os.mkdir(file)
+        create_folder(file)
 
     elif choose == '2':
         delite_file = input('Введите название папки которую хотите удалить: ')
-        os.rmdir(delite_file)
+        try:
+            os.rmdir(delite_file)
+        except FileNotFoundError:
+            print(f'Папка с названием: {delite_file} не найдена')
+        except OSError:
+            print(f'Не удалось удалить папку. Возможно, она не пуста или нет прав.')
+
 
     elif choose == '3':
-        copy_file_1 = input('Введите название файла который хотите скопировать: ')
+        copy_file_1 = input('Введите путь к файлу или папке: ')
         copy_file_2 = input('Введите новое название: ')
-        shutil.copytree(copy_file_1, copy_file_2)
+        try:
+            if os.path.isfile(copy_file_1):
+                shutil.copy(copy_file_1, copy_file_2)
+            elif os.path.isdir(copy_file_1):
+                shutil.copytree(copy_file_1, copy_file_2)
+            else:
+                print('источник не найден')
+        except FileNotFoundError:
+            print(f'нужная папка или путь не найден.')
+        except FileExistsError:
+            print(f'папка назначения уже существкет')
+        except OSError:
+            print(f'другая ошибка файловой операции, например недостаточно прав.')
 
     elif choose == '4':
         print(os.listdir())
 
-    elif choose == '5':
-        print(os.path.isdir('.'))
 
-    elif choose == '6':
-        print([file for file in os.listdir() if os.path.isfile(file)])
+    elif choose in ('5', '6'):
+        fld_or_file = choose == '6'
+        label = 'file' if fld_or_file else 'folder'
+        print(label)
+        for item in generator(want_file=fld_or_file):
+            print(item)
+
 
     elif choose == '7':
         print(sys.platform)
@@ -88,24 +132,34 @@ while True:
 
 
             if choose_bank == '1':
-                deposit = int(input('Введите количество пополнения: '))
-                score += deposit
-                data_save(score, history)                       # сохроняем новые данные в файл json
+                try:
+                    deposit = int(input('Введите количество пополнения: '))
+                except ValueError:
+                    print('Введите число')
+                else:
+                    if deposit <= 0:
+                        print('Сумма пополнения должна быть больше нуля')
+                    else:
+                        score += deposit
+                        data_save(score, history)
             elif choose_bank == '2':
-                pay = int(input('Введите сумму оплаты: '))
-                if pay <= score:
+                try:
+                    pay = int(input('Введите сумму оплаты: '))
+                except ValueError:
+                    print('Введите число')
+                else:
+                    if pay <= 0:
+                        print('Сумма покупки должна быть больше нуля')
+                    elif pay > score:
+                        print('На вашем счиете не достаточно средств')
+                    else:
+                        by_things = input('Введите название покупки: ')
+                        score -= pay
+                        history.append({'item': by_things,          # сохроняем словарь данные в переменную
+                                       'price': pay})
+                        data_save(score, history)                   # записываем обновленные данные в json файл с помощью функции
+                        print(f'Покупка успешна! Остаток: {score}')
 
-                    by_things = input('Введите название покупки: ')
-                    print(f'{score - pay}')
-                    score -= pay
-                    history.append({'item': by_things,          # сохроняем словарь данные в переменную
-                                   'price': pay})
-                    data_save(score, history)                   # записываем обновленные данные в json файл с помощью функции
-                    print(f'Покупка успешна! Остаток: {score}')
-                elif pay > score:
-                    print('На вашем счете недостаточно средств')
-            elif choose_bank == '3':
-                print(history)
             elif choose_bank == '4':
                 print(score)
             elif choose_bank == '5':
